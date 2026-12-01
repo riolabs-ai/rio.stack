@@ -30,6 +30,13 @@ TOOLSET = "project-stewardship"
 
 FAIL, WARN, OK, UNKNOWN = "FAIL", "WARN", "ok", "unknown"
 
+# Accepted exceptions, written down (HPS-READINESS.md §5) rather than silently tolerated.
+# (project_id, store path suffix) — a duplicate is accepted only when the second store is a known
+# archive: the row is disabled and nothing reads it. If that stops being true, the rule fires again.
+ACCEPTED_DUPLICATES = {
+    ("alignsynch", "profiles/alignsynch/plugin-data/hermes-dockyard/dockyard.db"),
+}
+
 
 # ── store helpers ────────────────────────────────────────────────────────────────
 def open_ro(path: pathlib.Path) -> sqlite3.Connection:
@@ -248,6 +255,17 @@ def duplicate_store_rows(stores: list[pathlib.Path]) -> list[dict]:
     out = []
     for pid, paths in sorted(seen.items()):
         if len(paths) > 1:
+            accepted = [p for p in paths if (pid, _suffix(p)) in ACCEPTED_DUPLICATES]
+            if len(accepted) == len(paths) - 1:
+                out.append(
+                    {
+                        "rule": "store-single",
+                        "status": OK,
+                        "subject": pid,
+                        "detail": f"accepted: {_suffix(accepted[0])} is a recorded archive (HPS-READINESS.md §5)",
+                    }
+                )
+                continue
             out.append(
                 {
                     "rule": "store-single",
@@ -257,6 +275,15 @@ def duplicate_store_rows(stores: list[pathlib.Path]) -> list[dict]:
                 }
             )
     return out
+
+
+def _suffix(path: str) -> str:
+    """Match an accepted-exception suffix regardless of where the Hermes home lives."""
+    p = path.replace(os.sep, "/")
+    for _pid, s in ACCEPTED_DUPLICATES:
+        if p.endswith(s):
+            return s
+    return p
 
 
 def pick_live(stores: list[pathlib.Path]) -> list[pathlib.Path]:
@@ -369,8 +396,23 @@ def self_test() -> int:
         a = _fixture(root / "h1")
         b = _fixture(root / "h2")
         dups = duplicate_store_rows([a, b])
-        ok = bool(dups) and dups[0]["rule"] == "store-single"
-        print(f"  {'ok  ' if ok else 'FAIL'}  control: duplicate project across stores warns")
+        ok = bool(dups) and dups[0]["rule"] == "store-single" and dups[0]["status"] == WARN
+        print(f"  {'ok  ' if ok else 'FAIL'}  control: duplicate project across unknown stores warns")
+        bad += 0 if ok else 1
+    # and a duplicate whose second copy is a recorded archive is accepted, not warned
+    with tempfile.TemporaryDirectory() as td:
+        root = pathlib.Path(td)
+        a = _fixture(root, lead="rio-hps")
+        b = _fixture(root, lead="alignsynch")
+        for db in (a, b):
+            c = sqlite3.connect(db)
+            c.execute("update project_stewardship set project_id='alignsynch'")
+            c.execute("update project_members set project_id='alignsynch'")
+            c.commit()
+            c.close()
+        dups = duplicate_store_rows([a, b])
+        ok = bool(dups) and dups[0]["status"] == OK and "accepted" in dups[0]["detail"]
+        print(f"  {'ok  ' if ok else 'FAIL'}  control: duplicate into a recorded archive is accepted")
         bad += 0 if ok else 1
     print("PASS" if not bad else f"FAIL ({bad})")
     return 0 if not bad else 1
