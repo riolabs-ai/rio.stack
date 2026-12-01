@@ -98,3 +98,20 @@ it, its todos are prose, and the next session re-derives the same findings. So:
 
 The first review under this convention: [`reviews/2026-11-30-hps-alignsynch.md`](reviews/2026-11-30-hps-alignsynch.md),
 issues [#56](https://github.com/riolabs-ai/rio.stack/issues/56).
+
+## 5. Accepted exceptions — written down, never silent
+
+An exception is a rule that is broken on purpose, with the reason in this file and the pair in
+`ACCEPTED_DUPLICATES` in the checker. It is not a suppressed warning: the code names the exact
+project and store, and it stops matching the moment either side changes.
+
+| project | store | why accepted | recorded |
+|---|---|---|---|
+| `alignsynch` | `profiles/alignsynch/plugin-data/hermes-dockyard/dockyard.db` | the row left behind by the 2026-11-25 HPS consolidation — `enabled=0`, `archived_at` set, nothing reads it. The live row is in `profiles/rio-hps`. | 2026-12-01 (#53) |
+
+Archived, not accepted, and therefore **absent** from the scan: the root store
+`~/.hermes/plugin-data/hermes-dockyard/dockyard.db` (one project, `p_96d199da`, migrated to the live
+store on 2026-11-30) moved to `profiles/rio-hps/backups/root-store-20261201T003306Z-*` with a manifest
+beside it. Also recorded there: `rio-stack` (archived 2026-11-28 in favour of `p_8b3dc3de`) and the
+departed `rio` membership row on `p_02a143cd` (removed 2026-12-01, `membership_revisions` bumped to 4,
+audit row `membership.removed`).
