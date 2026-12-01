@@ -10,11 +10,28 @@ version: "1.0.0"
 pinned:
   files:
     - README.md
+    - HPS-READINESS.md
     - registry.yaml
     - project.example.yaml
     - status.sh
     - verify.sh
     - tools/mc.py
+    - tools/hps-readiness.py
+  hps:
+    # The readiness contract. Every id must appear in HPS-READINESS.md §1 and in
+    # tools/hps-readiness.py; verify.sh fails when the three disagree.
+    rule_ids:
+      - store-present
+      - store-single
+      - mission
+      - objective
+      - evaluator-resolvable
+      - lead
+      - bots
+      - membership
+      - evaluations-persisted
+      - cycle-fresh
+    reviews: reviews/          # dated measurements; findings go to issues, not to the file
   registry:
     schema: mission-control/v1
     required: [id, repo, local, target, domain, status, layers]
