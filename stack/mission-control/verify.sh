@@ -40,6 +40,27 @@ echo "-- registry"
 "$PY" "$HERE/tools/mc.py" status --offline --json > "$TMP/status.json" && "$PY" -c 'import json,sys; json.load(open(sys.argv[1]))' "$TMP/status.json" \
   && ok "status --offline --json runs and emits JSON" || bad "status --offline failed"
 
+echo "-- hps readiness (§1 of HPS-READINESS.md)"
+"$PY" - "$HERE" <<'PY' || fail=$((fail+1))
+import pathlib, sys, yaml
+h = pathlib.Path(sys.argv[1])
+ids = yaml.safe_load((h / "mission-control-v1.lock.yaml").read_text())["pinned"]["hps"]["rule_ids"]
+doc = (h / "HPS-READINESS.md").read_text()
+tool = (h / "tools/hps-readiness.py").read_text()
+bad = 0
+for i in ids:
+    if f"`{i}`" not in doc: print(f"  FAIL  rule {i} missing from HPS-READINESS.md"); bad += 1
+    if f'"{i}"' not in tool: print(f"  FAIL  rule {i} missing from tools/hps-readiness.py"); bad += 1
+if not bad: print(f"  ok    {len(ids)} rule ids agree across lock, doc and checker")
+sys.exit(1 if bad else 0)
+PY
+if "$PY" "$HERE/tools/hps-readiness.py" --self-test > "$TMP/hps-selftest.txt" 2>&1; then
+  ok "hps-readiness --self-test"
+else
+  bad "hps-readiness --self-test"
+  sed -n '1,40p' "$TMP/hps-selftest.txt"
+fi
+
 echo "-- negative controls (each must FAIL validation)"
 neg() {  # $1 label, $2 python expression mutating `r`
   "$PY" - "$HERE/registry.yaml" "$TMP/neg.yaml" "$2" <<'PY'
