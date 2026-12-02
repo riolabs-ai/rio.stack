@@ -1,0 +1,4 @@
+# Card workspaces. `hermes kanban` puts per-card git worktrees under .worktrees/ when a
+# card is opened against this repo; they are scratch checkouts, not source. Ignoring them
+# keeps `git status` clean so the stewardship health row reports the tree, not the scratch.
+.worktrees/
