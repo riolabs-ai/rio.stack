@@ -31,14 +31,14 @@ resolve_self() {
   fi
   while [ -L "$src" ]; do
     local dir
-    dir="$(CDPATH= cd -- "$(dirname -- "$src")" && pwd)"
+    dir="$(CDPATH='' cd -- "$(dirname -- "$src")" && pwd)"
     src="$(readlink "$src")"
     case "$src" in
       /*) ;;
       *) src="$dir/$src" ;;
     esac
   done
-  printf '%s/%s\n' "$(CDPATH= cd -- "$(dirname -- "$src")" && pwd)" "$(basename -- "$src")"
+  printf '%s/%s\n' "$(CDPATH='' cd -- "$(dirname -- "$src")" && pwd)" "$(basename -- "$src")"
 }
 
 # Stack checkout that carries mission-control, layer locks, and this CLI.
@@ -50,7 +50,7 @@ resolve_stack() {
   fi
   local self dir
   self="$(resolve_self)"
-  dir="$(CDPATH= cd -- "$(dirname -- "$self")/.." && pwd)"
+  dir="$(CDPATH='' cd -- "$(dirname -- "$self")/.." && pwd)"
   if [ -d "$dir/stack/mission-control" ] && [ -f "$dir/install.sh" ]; then
     printf '%s\n' "$dir"
     return

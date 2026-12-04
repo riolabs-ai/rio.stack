@@ -8,8 +8,8 @@
 # real ~/.rio, ~/.bashrc, or the Hermes rio wrapper.
 set -euo pipefail
 
-HERE="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-ROOT="$(CDPATH= cd -- "$HERE/../.." && pwd)"
+HERE="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(CDPATH='' cd -- "$HERE/../.." && pwd)"
 PY="${PYTHON:-python3}"
 
 fail=0
@@ -61,7 +61,12 @@ secrets="$(
     --include='*.md' --include='*.yaml' --include='*.yml' --include='*.sh' \
     "$HERE" "$ROOT/install.sh" "$ROOT/bin/rioctl" "$ROOT/skills/rioctl" 2>/dev/null || true
 )"
-if [ -z "$secrets" ]; then ok "no secret-shaped strings"; else bad "secret-shaped strings found:"; echo "$secrets" | sed 's/^/        /'; fi
+if [ -z "$secrets" ]; then
+  ok "no secret-shaped strings"
+else
+  bad "secret-shaped strings found:"
+  printf '%s\n' "$secrets" | while IFS= read -r line; do printf '        %s\n' "$line"; done
+fi
 
 # config.yaml template must mention that secrets are forbidden
 if grep -q 'Never secrets' "$ROOT/install.sh" && grep -q 'never stored' "$ROOT/install.sh"; then
@@ -175,7 +180,7 @@ git -C "$PROJ" add README.md
 git -C "$PROJ" commit -q -m "seed"
 
 # preview must write nothing
-if (CDPATH= cd -- "$PROJ" && "$RIO" init >/dev/null); then
+if (CDPATH='' cd -- "$PROJ" && "$RIO" init >/dev/null); then
   if [ -e "$PROJ/rio.project.yaml" ] || [ -e "$PROJ/.rio" ]; then
     bad "init preview wrote files"
   else
@@ -186,7 +191,7 @@ else
 fi
 
 # --write applies, and should pick up the rio-stack registry entry
-if (CDPATH= cd -- "$PROJ" && "$RIO" init --write); then
+if (CDPATH='' cd -- "$PROJ" && "$RIO" init --write); then
   ok "init --write exited 0"
 else
   bad "init --write failed"
@@ -231,7 +236,7 @@ if [ -f "$PROJ/.rio/stack.lock" ]; then
 fi
 
 # second --write without --force is idempotent (unchanged files are kept)
-if (CDPATH= cd -- "$PROJ" && "$RIO" init --write >/dev/null); then
+if (CDPATH='' cd -- "$PROJ" && "$RIO" init --write >/dev/null); then
   ok "second init --write is idempotent"
 else
   bad "second init --write failed (should keep identical files)"
@@ -239,7 +244,7 @@ fi
 
 # sync / promote are stubs and must not write
 before="$(find "$PROJ" -type f -printf '%p %s\n' | sort)"
-if (CDPATH= cd -- "$PROJ" && "$RIO" sync >/dev/null && "$RIO" promote >/dev/null); then
+if (CDPATH='' cd -- "$PROJ" && "$RIO" sync >/dev/null && "$RIO" promote >/dev/null); then
   after="$(find "$PROJ" -type f -printf '%p %s\n' | sort)"
   if [ "$before" = "$after" ]; then ok "sync and promote wrote nothing"; else bad "sync/promote mutated the project"; fi
 else
@@ -247,7 +252,7 @@ else
 fi
 
 # status --offline should run (uses mission-control from the cached stack)
-if (CDPATH= cd -- "$PROJ" && "$RIO" status --offline >/dev/null); then
+if (CDPATH='' cd -- "$PROJ" && "$RIO" status --offline >/dev/null); then
   ok "rioctl status --offline"
 else
   bad "rioctl status --offline failed"

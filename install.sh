@@ -19,7 +19,10 @@
 # Exit: 0 ok, 2 usage, 1 failure.
 
 set -eu
+# pipefail is not POSIX; probe it, and keep the option only where the shell accepts it.
+# shellcheck disable=SC3040
 if (set -o pipefail) >/dev/null 2>&1; then
+  # shellcheck disable=SC3040
   set -o pipefail
 fi
 
@@ -55,7 +58,7 @@ case $self in
 esac
 HERE=""
 if [ -n "$self" ] && [ -f "$self" ]; then
-  HERE=$(CDPATH= cd -- "$(dirname -- "$self")" && pwd)
+  HERE=$(CDPATH='' cd -- "$(dirname -- "$self")" && pwd)
 fi
 
 while [ $# -gt 0 ]; do
@@ -83,7 +86,7 @@ case "$FROM" in
   *)
     if [ -d "$FROM" ]; then
       is_local=1
-      FROM=$(CDPATH= cd -- "$FROM" && pwd)
+      FROM=$(CDPATH='' cd -- "$FROM" && pwd)
     fi
     ;;
 esac
@@ -232,7 +235,7 @@ else
         rsync -a --exclude .git --exclude '*.pyc' --exclude '__pycache__' "$FROM"/ "$STACK"/
       else
         # Portable overlay: copy files, do not touch $STACK/.git
-        (CDPATH= cd -- "$FROM" && find . -name .git -prune -o -name __pycache__ -prune -o -name '*.pyc' -prune -o -print) \
+        (CDPATH='' cd -- "$FROM" && find . -name .git -prune -o -name __pycache__ -prune -o -name '*.pyc' -prune -o -print) \
           | while IFS= read -r p; do
               [ "$p" = "." ] && continue
               src="$FROM/${p#./}"
