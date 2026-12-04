@@ -165,7 +165,20 @@ else
   bad "rioctl version failed: $out"
 fi
 if "$RIO" help >/dev/null; then ok "rioctl help"; else bad "rioctl help"; fi
-if "$RIO" doctor; then ok "rioctl doctor"; else bad "rioctl doctor"; fi
+# doctor still fails a real machine whose gh is not logged in. The hermetic
+# runner ships gh with no credentials; that one line is the host, not the CLI.
+doc_out="$("$RIO" doctor 2>&1)" && doc_rc=0 || doc_rc=$?
+printf '%s\n' "$doc_out"
+if [ "$doc_rc" -eq 0 ]; then
+  ok "rioctl doctor"
+else
+  other="$(printf '%s\n' "$doc_out" | grep 'FAIL' | grep -v 'gh found but not authenticated' || true)"
+  if [ -z "$other" ] && printf '%s\n' "$doc_out" | grep -q 'gh found but not authenticated'; then
+    ok "rioctl doctor (host gh is not authenticated)"
+  else
+    bad "rioctl doctor"
+  fi
+fi
 
 # --- 7. init in a temp git repo --------------------------------------------
 echo "-- init preview / write"
