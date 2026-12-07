@@ -312,6 +312,22 @@ open GitHub issues (§0). `verify` re-reads the live Hermes state, and the backu
 by git history. Folds in rio.stack#19 (Hermes reset), #15 (toolsets standard), #22 (steward
 charter) and `stack/bot-profile`.
 
+**Measured again 2026-11-30** (the paragraph above is 2026-11-17 state; this is today's): the
+Stewardship plugin is v0.5.6 in **`profiles/rio-hps`** only, the live dockyard holds **8**
+projects (6 enabled), **8** objectives, **39** completed cycles and **34** evaluation rows —
+but **0** bots, and `alignsynch` — the one project with objectives written this week — has **0**
+evaluation rows against 9 completed cycles. So enrolment is real and *recording* is not. Those
+are tracked as #51 (evaluations), #52 (bots), #53 (store hygiene), #54 (objective truth).
+
+**1a. What "stewarded" means, as rules.** [`HPS-READINESS.md`](HPS-READINESS.md) turns the
+plugin's prose contract into ten rules a script decides — mission, objective,
+evaluator-resolvable, lead-able, bots-registered, membership-clean, evaluations-persisted,
+cycle-fresh, single-store, store-present — with the six silent-skip classes that produced them
+(a green surface over zero rows) and the enrolment packet every new project must walk. The
+checker is `tools/hps-readiness.py`: read-only, schema-tolerant, `--self-test` in
+`verify.sh`, live run by the operator at onboarding and at cycle close. That is the gate this
+layer was missing; #55.
+
 **2. Everything after Hermes + HPS is decided by #37, not presumed.** Jaden's rule is that 3
 layers at 110% beat 28 half-done. #37 adversarially evaluates each candidate (claim, red-team
 counter-case, evidence, then keep / cut / defer) and produces the agent-team roster for the
@@ -332,6 +348,7 @@ minimal-stack research in #37 (3 layers at 110% beat 28 half-done). Everything e
 | p0 | #33 | Pipeline: issue → triage → eval → pool → PR → release, minimal CI, squash-only | one layer release runs end to end with a single trickle-down PR |
 | p0 | #34 | Agent config layer: AGENTS.md + pointers, GitHub App permissions, provider validation | rendered into rio.stack + one consumer, verify passes |
 | p0 | #35 | Hermes as the first provider, re-slated around Project Stewardship | `stack/hermes` desired/verify, rio.stack enrolled at autonomy 1 |
+| p0 | #55 | HPS readiness gate: rules + checker + enrolment packet (`HPS-READINESS.md`, `tools/hps-readiness.py`) | live run exits 0; `--self-test` green in `verify.sh` |
 | p0 | #27 | Mission control v1: registry + status | this PR merged, `status.sh` clean on prodesk |
 | p1 | #28 | Project manifest / lock spec (`rio.project.yaml`) | schema + validator + first real manifest |
 | p1 | #29 | Promote-up flow | one real promotion end to end |
